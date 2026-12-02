@@ -117,6 +117,14 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;b
                 </div>
 
                 <div class="field">
+                    <label>Telefone (WhatsApp) — opcional</label>
+                    <input id="signup-telefone" type="tel"
+                        placeholder="(15) 99999-9999"
+                        autocomplete="tel"
+                        inputmode="tel">
+                </div>
+
+                <div class="field">
                     <label>Senha *</label>
                     <input id="signup-senha" type="password"
                         minlength="8" placeholder="Mínimo de 8 caracteres" required>
@@ -228,9 +236,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;b
       <h3>1. Identificação e localização</h3>
       <div class="formgrid">
        <div class="field" style="grid-column: 1 / -1;">
-  <label for="farmer">Nome do agricultor (não publicar no mapa)</label>
-  <input id="farmer" placeholder="Nome do participante">
-</div>
+  <label for="farmer">Local de instalação do experimento</label>
+  <input id="farmer" placeholder="Ex.: Sítio São José ou Cooperativa Filhos da Terra">
+  </div>
         <div class="field"><label for="municipality">Município *</label><input id="municipality" required placeholder="Município"></div>
         <div class="field"><label for="state">Estado *</label><select id="state" required><option value="">Selecione</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></div>
         <div class="field"><label for="lat">Latitude *</label><input id="lat" required type="number" step="any" placeholder="-17.79"></div>
@@ -246,6 +254,39 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;b
       <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
       <h3>2. Cultivares e avaliação</h3>
       <p class="muted">Informe os cultivares e registre os dados de avaliação de cada um deles.</p>
+      <div class="formgrid">
+
+    <div class="field">
+        <label for="row-spacing">Distância entre linhas (m)</label>
+        <input
+            id="row-spacing"
+            type="text"
+            inputmode="decimal"
+            placeholder="Ex.: 0,70"
+        >
+    </div>
+
+    <div class="field">
+        <label for="fertilization">Será realizada adubação no experimento?</label>
+        <select id="fertilization">
+            <option value="">Selecione</option>
+            <option value="Sim, adubação química">Sim, adubação química</option>
+            <option value="Sim, adubação orgânica">Sim, adubação orgânica</option>
+            <option value="Sim, ambas">Sim, ambas</option>
+            <option value="Não definido">Não definido</option>
+        </select>
+    </div>
+
+    <div class="field" style="grid-column: 1 / -1;">
+        <label for="planting-objective">Objetivo do plantio</label>
+        <textarea
+            id="planting-objective"
+            rows="4"
+            placeholder="Descreva o objetivo do experimento ou do plantio."
+        ></textarea>
+    </div>
+
+</div>
 <div class="field" style="margin:18px 0">
     <label for="planting">Data de plantio do experimento *</label>
     <input id="planting" type="date" required>
@@ -310,9 +351,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;b
 
         <div class="formgrid">
 
-            <div class="field">
-                <label>Nome do agricultor</label>
-                <input id="edit-farmer">
+            <<div class="field">
+    <label for="edit-farmer">Local de instalação do experimento</label>
+    <input id="edit-farmer" placeholder="Ex.: Sítio São José ou Cooperativa Filhos da Terra">
             </div>
 
             <div class="field">
@@ -1045,6 +1086,54 @@ cultivarDiv.appendChild(assessmentDiv);
 
 }
 
+// Botão para adicionar nova avaliação
+const addAssessmentButton = document.createElement('button');
+
+addAssessmentButton.type = 'button';
+addAssessmentButton.textContent = '＋ Adicionar espiga';
+addAssessmentButton.className = 'btn';
+
+addAssessmentButton.style.marginTop = '12px';
+
+addAssessmentButton.addEventListener('click', () => {
+
+    const newAssessment = document.createElement('div');
+
+    newAssessment.className = 'new-assessment';
+    newAssessment.style.marginTop = '12px';
+    newAssessment.style.padding = '12px';
+    newAssessment.style.borderTop = '1px solid var(--line)';
+
+    newAssessment.innerHTML = `
+        <strong>Nova espiga</strong>
+
+        <label>Peso da espiga (g)</label>
+        <input type="number" min="0" step="any"
+            data-field="peso_espiga_g" style="width:100%">
+
+        <label>Comprimento da espiga (cm)</label>
+        <input type="number" min="0" step="any"
+            data-field="comprimento_espiga_cm" style="width:100%">
+
+        <label>Diâmetro da espiga (cm)</label>
+        <input type="number" min="0" step="any"
+            data-field="diametro_espiga_cm" style="width:100%">
+
+        <label>Diâmetro do colmo (cm)</label>
+        <input type="number" min="0" step="any"
+            data-field="diametro_colmo_cm" style="width:100%">
+
+        <label>Fotografia da espiga (opcional)</label>
+        <input type="file" accept="image/jpeg,image/png,image/webp"
+            data-field="nova_fotografia" style="width:100%">
+    `;
+
+    cultivarDiv.insertBefore(newAssessment, addAssessmentButton);
+
+});
+
+cultivarDiv.appendChild(addAssessmentButton);
+
 cultivarsContainer.appendChild(cultivarDiv);
 
     }
@@ -1277,6 +1366,56 @@ if (existingPhotoId) {
 }
             }
             }
+            // ==========================================
+// CADASTRAR NOVAS AVALIAÇÕES
+// ==========================================
+
+const newAssessmentDivs = cultivarDiv.querySelectorAll('.new-assessment');
+
+for (const newAssessmentDiv of newAssessmentDivs) {
+
+    const getNewValue = field => {
+        const input = newAssessmentDiv.querySelector(
+            `[data-field="${field}"]`
+        );
+
+        return numberOrNull(input.value);
+    };
+
+    const values = {
+        cultivar_id: cultivarId,
+        peso_espiga_g: getNewValue('peso_espiga_g'),
+        comprimento_espiga_cm: getNewValue('comprimento_espiga_cm'),
+        diametro_espiga_cm: getNewValue('diametro_espiga_cm'),
+        diametro_colmo_cm: getNewValue('diametro_colmo_cm')
+    };
+
+    // Verificar se pelo menos uma medida foi preenchida
+
+    const hasMeasurement = [
+        values.peso_espiga_g,
+        values.comprimento_espiga_cm,
+        values.diametro_espiga_cm,
+        values.diametro_colmo_cm
+    ].some(value => value !== null);
+
+    if (!hasMeasurement) {
+        throw new Error(
+            'Preencha pelo menos uma medida para cada nova espiga.'
+        );
+    }
+
+    // Inserir nova avaliação no Supabase
+
+    const { data: newAssessmentRecord, error: newAssessmentError } =
+        await supabaseClient
+            .from('avaliacoes')
+            .insert(values)
+            .select('id')
+            .single();
+
+    if (newAssessmentError) throw newAssessmentError;
+}
         }
 
         message.textContent = 'Alterações salvas com sucesso!';
@@ -1357,12 +1496,10 @@ function addCultivar(name = '') {
         div.remove();
     });
 
-    // Adicionar primeira avaliação automaticamente
-    div.querySelector('.add-assessment').addEventListener('click', () => {
-        addAssessment(div);
-    });
-
+    // Adicionar avaliação somente quando solicitado pelo produtor
+div.querySelector('.add-assessment').addEventListener('click', () => {
     addAssessment(div);
+});
 
     document.getElementById('cultivars').appendChild(div);
 }
@@ -1522,15 +1659,28 @@ document.getElementById('experiment-form').addEventListener('submit', async e =>
             }
         }
 
-        const experimentData = {
-            produtor_id: user.id,
-            nome_agricultor: document.getElementById('farmer').value.trim() || null,
-            cidade: document.getElementById('municipality').value.trim(),
-            estado: document.getElementById('state').value,
-            latitude: latitude,
-            longitude: longitude,
-            data_plantio: document.getElementById('planting').value
-        };
+        const distanciaTexto = document.getElementById('row-spacing').value.trim();
+
+const distancia = distanciaTexto === ''
+    ? null
+    : Number(distanciaTexto.replace(',', '.'));
+
+if (distanciaTexto !== '' && (!Number.isFinite(distancia) || distancia <= 0)) {
+    throw new Error('Informe uma distância entre linhas válida. Exemplo: 0,70.');
+}
+
+const experimentData = {
+    produtor_id: user.id,
+    nome_agricultor: document.getElementById('farmer').value.trim() || null,
+    cidade: document.getElementById('municipality').value.trim(),
+    estado: document.getElementById('state').value,
+    latitude: latitude,
+    longitude: longitude,
+    data_plantio: document.getElementById('planting').value,
+    distancia_entre_linhas: distancia,
+    tipo_adubacao: document.getElementById('fertilization').value || null,
+    objetivo_plantio: document.getElementById('planting-objective').value.trim() || null
+};
 
         const cultivarCards = [
             ...document.querySelectorAll('#cultivars .cultivar')
@@ -1552,9 +1702,6 @@ document.getElementById('experiment-form').addEventListener('submit', async e =>
                 ...card.querySelectorAll('.assessment')
             ];
 
-            if (!assessments.length) {
-                throw new Error(`A cultivar ${name} precisa ter pelo menos uma avaliação.`);
-            }
 
             const evaluations = assessments.map((assessment, index) => {
 
@@ -1797,6 +1944,7 @@ document.getElementById('signup-form').addEventListener('submit', async (e) => {
     const nomeCompleto = document.getElementById('signup-nome').value.trim();
     const nomeUsuario = document.getElementById('signup-usuario').value.trim();
     const email = document.getElementById('signup-email').value.trim();
+    const telefone = document.getElementById('signup-telefone').value.trim();
     const senha = document.getElementById('signup-senha').value;
 
     if (!nomeCompleto || !nomeUsuario || !email || !senha) {
@@ -1812,7 +1960,8 @@ document.getElementById('signup-form').addEventListener('submit', async (e) => {
         options: {
             data: {
                 nome_completo: nomeCompleto,
-                nome_usuario: nomeUsuario
+                nome_usuario: nomeUsuario,
+                telefone: telefone || null
             },
             emailRedirectTo: 'https://felsufscar.github.io/milho-em-campo/'
         }
