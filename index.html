@@ -287,10 +287,6 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;b
     </div>
 
 </div>
-<div class="field" style="margin:18px 0">
-    <label for="planting">Data de plantio do experimento *</label>
-    <input id="planting" type="date" required>
-</div>
       <div id="cultivars"></div>
       <button type="button" class="btn" id="add-cultivar">＋ Adicionar cultivar</button>
       <div class="actions"><button class="btn primary" type="submit">Salvar Registro</button><button class="btn" type="reset">Limpar Formulário</button></div>
@@ -392,11 +388,6 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;b
                 <input id="edit-lon" type="number" step="any" required>
             </div>
 
-            <div class="field">
-                <label>Data de plantio *</label>
-                <input id="edit-planting" type="date" required>
-            </div>
-
         </div>
 
         <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
@@ -496,12 +487,10 @@ async function loadExperiments() {
     id,
     cidade,
     estado,
-    latitude,
-    longitude,
-    data_plantio,
     cultivares (
         id,
-        nome_cultivar
+        nome_cultivar,
+        data_plantio
     )
 `);
 
@@ -514,9 +503,9 @@ async function loadExperiments() {
     state: experiment.estado,
     lat: experiment.latitude,
     lon: experiment.longitude,
-    planting: experiment.data_plantio,
     cultivars: (experiment.cultivares || []).map(cultivar => ({
-        name: cultivar.nome_cultivar
+        name: cultivar.nome_cultivar,
+        planting: cultivar.data_plantio
     }))
 }));
 
@@ -544,11 +533,15 @@ function renderTable(){
                 .map(c => c.name)
                 .filter(Boolean);
 
+            const plantingDates = r.cultivars
+                .map(c => c.planting)
+                .filter(Boolean);
+
             return `
                 <tr>
                     <td>${r.city}</td>
                     <td>${cultivarNames.length} (${cultivarNames.join('; ')})</td>
-                    <td>${r.planting || '—'}</td>
+                    <td>${plantingDates.join(', ') || '—'}</td>
                 </tr>
             `;
         }).join('') ||
@@ -589,8 +582,7 @@ async function loadMyExperiments() {
                 nome_cultivar
             )
         `)
-        .eq('produtor_id', userData.user.id)
-        .order('data_plantio', { ascending: false });
+        .eq('produtor_id', userData.user.id);
 
     if (error) {
         console.error('Erro ao carregar meus experimentos:', error);
@@ -626,7 +618,14 @@ async function loadMyExperiments() {
                 : 'Nenhuma cultivar';
 
         const planting = document.createElement('td');
-        planting.textContent = experiment.data_plantio || '—';
+
+const plantingDates = (experiment.cultivares || [])
+    .map(c => c.data_plantio)
+    .filter(Boolean);
+
+planting.textContent = plantingDates.length
+    ? plantingDates.join(', ')
+    : '—';
 
         const actions = document.createElement('td');
 
@@ -800,7 +799,7 @@ document.getElementById('my-experiments-table')
 
     const { data: experiment, error } = await supabaseClient
         .from('experimentos')
-        .select('id, nome_agricultor, cidade, estado, latitude, longitude, data_plantio')
+        .select('id, nome_agricultor, cidade, estado, latitude, longitude')
         .eq('id', experimentId)
         .eq('produtor_id', userData.user.id)
         .single();
@@ -826,9 +825,6 @@ document.getElementById('my-experiments-table')
     document.getElementById('edit-lon').value =
         experiment.longitude ?? '';
 
-    document.getElementById('edit-planting').value =
-        experiment.data_plantio || '';
-
     document.getElementById('edit-experiment-form').dataset.id =
         experiment.id;
 
@@ -836,7 +832,7 @@ document.getElementById('my-experiments-table')
 
 const { data: cultivars, error: cultivarsError } = await supabaseClient
     .from('cultivares')
-    .select('id, nome_cultivar, data_colheita')
+    .select('id, nome_cultivar, data_plantio, data_colheita')
     .eq('experimento_id', experimentId);
 
 if (cultivarsError) {
@@ -934,6 +930,18 @@ cultivarNameInput.value = cultivar.nome_cultivar || '';
 cultivarNameInput.dataset.field = 'nome_cultivar';
 cultivarNameInput.style.width = '100%';
 
+// Campo: data de plantio
+
+const plantingDateLabel = document.createElement('label');
+plantingDateLabel.textContent = 'Data de plantio';
+
+const plantingDateInput = document.createElement('input');
+plantingDateInput.type = 'date';
+plantingDateInput.value = cultivar.data_plantio || '';
+plantingDateInput.dataset.field = 'data_plantio';
+plantingDateInput.required = true;
+plantingDateInput.style.width = '100%';
+
 // Campo: data de colheita
 
 const harvestDateLabel = document.createElement('label');
@@ -945,10 +953,31 @@ harvestDateInput.value = cultivar.data_colheita || '';
 harvestDateInput.dataset.field = 'data_colheita';
 harvestDateInput.style.width = '100%';
 
+// Organizar as duas datas lado a lado
+
+const datesContainer = document.createElement('div');
+datesContainer.className = 'formgrid';
+
+const plantingField = document.createElement('div');
+plantingField.className = 'field';
+
+plantingField.appendChild(plantingDateLabel);
+plantingField.appendChild(plantingDateInput);
+
+const harvestField = document.createElement('div');
+harvestField.className = 'field';
+
+harvestField.appendChild(harvestDateLabel);
+harvestField.appendChild(harvestDateInput);
+
+datesContainer.appendChild(plantingField);
+datesContainer.appendChild(harvestField);
+
+// Adicionar campos à cultivar
+
 cultivarDiv.appendChild(cultivarNameLabel);
 cultivarDiv.appendChild(cultivarNameInput);
-cultivarDiv.appendChild(harvestDateLabel);
-cultivarDiv.appendChild(harvestDateInput);
+cultivarDiv.appendChild(datesContainer);
 
        
 // Localizar avaliações desta cultivar
@@ -978,6 +1007,39 @@ if (cultivarAssessments.length === 0) {
         // Identificação da avaliação
 
 assessmentDiv.dataset.id = assessment.id;
+// Botão para remover avaliação já cadastrada
+
+const removeAssessmentButton = document.createElement('button');
+
+removeAssessmentButton.type = 'button';
+removeAssessmentButton.textContent = 'Remover espiga';
+removeAssessmentButton.className = 'btn';
+removeAssessmentButton.style.marginTop = '0';
+
+removeAssessmentButton.addEventListener('click', async () => {
+
+    const confirmDelete = confirm(
+        'Tem certeza que deseja remover esta espiga? Esta ação não poderá ser desfeita.'
+    );
+
+    if (!confirmDelete) return;
+
+    const { error } = await supabaseClient
+        .from('avaliacoes')
+        .delete()
+        .eq('id', assessment.id);
+
+    if (error) {
+        alert('Erro ao remover a espiga.');
+        console.error(error);
+        return;
+    }
+
+    assessmentDiv.remove();
+
+    alert('Espiga removida com sucesso.');
+
+});
 
 // Campos numéricos editáveis
 
@@ -1023,7 +1085,24 @@ fields.forEach(item => {
 
 });
 
-        assessmentDiv.appendChild(assessmentTitle);
+        // Cabeçalho da avaliação
+
+const assessmentHeader = document.createElement('div');
+
+assessmentHeader.style.display = 'flex';
+assessmentHeader.style.justifyContent = 'space-between';
+assessmentHeader.style.alignItems = 'center';
+assessmentHeader.style.gap = '12px';
+assessmentHeader.style.marginBottom = '12px';
+
+// Adicionar título e botão ao cabeçalho
+
+assessmentHeader.appendChild(assessmentTitle);
+assessmentHeader.appendChild(removeAssessmentButton);
+
+// Adicionar cabeçalho e campos à avaliação
+
+assessmentDiv.appendChild(assessmentHeader);
 assessmentDiv.appendChild(assessmentDetails);
 
 // Buscar fotografias desta avaliação
@@ -1105,7 +1184,12 @@ addAssessmentButton.addEventListener('click', () => {
     newAssessment.style.borderTop = '1px solid var(--line)';
 
     newAssessment.innerHTML = `
-        <strong>Nova espiga</strong>
+        <div class="cultivarhead">
+    <strong>Nova espiga</strong>
+    <button type="button" class="btn remove-new-assessment">
+        Remover espiga
+    </button>
+</div>
 
         <label>Peso da espiga (g)</label>
         <input type="number" min="0" step="any"
@@ -1127,6 +1211,10 @@ addAssessmentButton.addEventListener('click', () => {
         <input type="file" accept="image/jpeg,image/png,image/webp"
             data-field="nova_fotografia" style="width:100%">
     `;
+newAssessment.querySelector('.remove-new-assessment')
+    .addEventListener('click', () => {
+        newAssessment.remove();
+    });
 
     cultivarDiv.insertBefore(newAssessment, addAssessmentButton);
 
@@ -1156,6 +1244,63 @@ cultivarsContainer.appendChild(cultivarDiv);
     });
 
 });
+
+// ==========================================
+// ADICIONAR NOVA CULTIVAR NA EDIÇÃO
+// ==========================================
+
+function addCultivarToEdit() {
+
+    const cultivarsContainer = document.getElementById('edit-cultivars');
+
+    const cultivarDiv = document.createElement('div');
+    cultivarDiv.className = 'panel';
+
+    cultivarDiv.innerHTML = `
+        <div class="cultivarhead">
+            <strong>Nova cultivar</strong>
+            <button type="button" class="btn remove-new-cultivar">
+                Remover cultivar
+            </button>
+        </div>
+
+        <div class="field">
+            <label>Nome da cultivar *</label>
+            <input type="text"
+                data-field="nome_cultivar"
+                required
+                style="width:100%">
+        </div>
+
+        <div class="formgrid">
+
+            <div class="field">
+                <label>Data de plantio *</label>
+                <input type="date"
+                    data-field="data_plantio"
+                    required
+                    style="width:100%">
+            </div>
+
+            <div class="field">
+                <label>Data de colheita</label>
+                <input type="date"
+                    data-field="data_colheita"
+                    style="width:100%">
+            </div>
+
+        </div>
+    `;
+
+    cultivarDiv.querySelector('.remove-new-cultivar')
+        .addEventListener('click', () => {
+            cultivarDiv.remove();
+        });
+
+    cultivarsContainer.appendChild(cultivarDiv);
+}
+document.getElementById('edit-add-cultivar')
+    .addEventListener('click', addCultivarToEdit);
 
 // ==========================================
 // SALVAR ALTERAÇÕES DO EXPERIMENTO
@@ -1198,7 +1343,6 @@ document.getElementById('edit-experiment-form')
                 estado: document.getElementById('edit-state').value,
                 latitude: numberOrNull(document.getElementById('edit-lat').value),
                 longitude: numberOrNull(document.getElementById('edit-lon').value),
-                data_plantio: document.getElementById('edit-planting').value
             })
             .eq('id', experimentId)
             .eq('produtor_id', userData.user.id);
@@ -1213,22 +1357,49 @@ document.getElementById('edit-experiment-form')
 
         for (const cultivarDiv of cultivarDivs) {
 
-            const cultivarId = cultivarDiv.dataset.id;
+let cultivarId = cultivarDiv.dataset.id;
 
-            const { error: cultivarError } = await supabaseClient
-                .from('cultivares')
-                .update({
-                    nome_cultivar: cultivarDiv.querySelector(
-                        '[data-field="nome_cultivar"]'
-                    ).value,
-                    data_colheita: cultivarDiv.querySelector(
-                        '[data-field="data_colheita"]'
-                    ).value || null
-                })
-                .eq('id', cultivarId);
+const cultivarData = {
+    nome_cultivar: cultivarDiv.querySelector(
+        '[data-field="nome_cultivar"]'
+    ).value,
 
-            if (cultivarError) throw cultivarError;
+    data_plantio: cultivarDiv.querySelector(
+        '[data-field="data_plantio"]'
+    ).value || null,
 
+    data_colheita: cultivarDiv.querySelector(
+        '[data-field="data_colheita"]'
+    ).value || null
+};
+
+// Se a cultivar já existe, atualizar
+if (cultivarId) {
+
+    const { error: cultivarError } = await supabaseClient
+        .from('cultivares')
+        .update(cultivarData)
+        .eq('id', cultivarId);
+
+    if (cultivarError) throw cultivarError;
+
+// Se for uma cultivar nova, cadastrar
+} else {
+
+    const { data: newCultivar, error: newCultivarError } =
+        await supabaseClient
+            .from('cultivares')
+            .insert({
+                ...cultivarData,
+                experimento_id: experimentId
+            })
+            .select('id')
+            .single();
+
+    if (newCultivarError) throw newCultivarError;
+
+    cultivarId = newCultivar.id;
+}
             // Atualizar avaliações desta cultivar
 
             const assessmentDivs = cultivarDiv.querySelectorAll('div[data-id]');
@@ -1467,16 +1638,21 @@ function addCultivar(name = '') {
         <div class="formgrid">
 
             <div class="field full">
-                <label>Nome do cultivar/híbrido *</label>
-                <input class="cname" required
-                    placeholder="Nome comercial ou código"
-                    value="${name}">
-            </div>
+    <label>Nome do cultivar/híbrido *</label>
+    <input class="cname" required
+        placeholder="Nome comercial ou código"
+        value="${name}">
+</div>
 
-            <div class="field">
-                <label>Data da colheita</label>
-                <input class="harvest-date" type="date">
-            </div>
+<div class="field">
+    <label>Data de plantio *</label>
+    <input class="planting-date" type="date" required>
+</div>
+
+<div class="field">
+    <label>Data da colheita</label>
+    <input class="harvest-date" type="date">
+</div>
 
         </div>
 
@@ -1676,7 +1852,6 @@ const experimentData = {
     estado: document.getElementById('state').value,
     latitude: latitude,
     longitude: longitude,
-    data_plantio: document.getElementById('planting').value,
     distancia_entre_linhas: distancia,
     tipo_adubacao: document.getElementById('fertilization').value || null,
     objetivo_plantio: document.getElementById('planting-objective').value.trim() || null
@@ -1729,11 +1904,12 @@ const experimentData = {
                 };
             });
 
-            return {
-                nome_cultivar: name,
-                data_colheita: card.querySelector('.harvest-date').value || null,
-                evaluations: evaluations
-            };
+           return {
+    nome_cultivar: name,
+    data_plantio: card.querySelector('.planting-date').value,
+    data_colheita: card.querySelector('.harvest-date').value || null,
+    evaluations: evaluations
+};
         });
 
         // ==========================================
@@ -1768,6 +1944,7 @@ const experimentData = {
                     .insert({
                         experimento_id: experimentId,
                         nome_cultivar: cultivar.nome_cultivar,
+                        data_plantio: cultivar.data_plantio,
                         data_colheita: cultivar.data_colheita
                     })
                     .select()
@@ -1852,7 +2029,6 @@ const experimentData = {
             state: experimentData.estado,
             lat: latitude,
             lon: longitude,
-            planting: experimentData.data_plantio,
             cultivars: cultivarsData,
             stage: 'Cadastro inicial'
         };
