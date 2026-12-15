@@ -230,9 +230,45 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;b
       <div class="panel" style="padding:10px"><div id="map" class="mapbox"></div><div class="legend"><span><i class="dot" style="background:#237b4b"></i>Experimento cadastrado</span><span>© OpenStreetMap</span></div></div>
     </div>
   </section>
-  <section id="newview" class="view">
-    <div class="section-head"><div><h2>Novo experimento</h2></div></div>
+  
+<section id="newview" class="view">
+    <div class="section-head">
+        <div>
+            <h2>Novo experimento</h2>
+        </div>
+    </div>
+
+    <!-- Cartilha de orientação -->
+    <div class="panel" style="margin-bottom: 16px;">
+        <h3 style="margin-top: 0;">Antes de iniciar, consulte nossa cartilha!</h3>
+
+        <p>
+            Preparamos um guia com orientações para organizar o plantio
+            e comparar as cultivares de milho na sua propriedade.
+        </p>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+
+            <a href="Cartilha_milho_em_campo.pdf"
+               target="_blank"
+               rel="noopener"
+               class="btn">
+                <i class="fas fa-file-pdf"></i>
+                Visualizar cartilha
+            </a>
+
+            <a href="Cartilha_milho_em_campo.pdf"
+               download
+               class="btn">
+                <i class="fas fa-download"></i>
+                Baixar PDF
+            </a>
+
+        </div>
+    </div>
+
     <form id="experiment-form" class="panel">
+
       <h3>1. Identificação e localização</h3>
       <div class="formgrid">
        <div class="field" style="grid-column: 1 / -1;">
